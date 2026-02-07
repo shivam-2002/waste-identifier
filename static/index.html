@@ -3,108 +3,364 @@
   <head>
     <meta charset="UTF-8" />
     <title>E-Waste Identifier</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
-        font-family: Arial, sans-serif;
-        background: #f4f6f8;
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f5f7fa;
+        height: 100vh;
+      }
+      .app {
         display: flex;
-        justify-content: center;
-        align-items: center;
         height: 100vh;
       }
 
-      .card {
-        background: white;
-        padding: 30px;
-        border-radius: 8px;
-        width: 320px;
-        text-align: center;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      /* LEFT PANEL */
+      .left {
+        flex: 1;
+        background: #0f172a;
+        color: white;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
       }
 
-      input[type="file"] {
-        margin: 15px 0;
+      .left-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .robot {
+        width: 150px;
+        margin: 16px 0;
+      }
+      .robot-text {
+        font-size: 14px;
+        margin-bottom: 12px;
+        min-height: 18px;
       }
 
       button {
         padding: 10px 20px;
-        background: #2e7d32;
-        color: white;
+        border-radius: 20px;
         border: none;
-        border-radius: 5px;
+        background: #22c55e;
+        font-weight: 600;
         cursor: pointer;
       }
-
       button:disabled {
-        background: #aaa;
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* LOADER */
+      .loader-wrap {
+        position: absolute;
+        bottom: 160px;
+        display: none;
+        flex-direction: column;
+        align-items: center;
       }
 
       .loader {
-        display: none;
-        margin: 15px auto;
-        border: 4px solid #eee;
-        border-top: 4px solid #2e7d32;
+        width: 50px;
+        height: 50px;
+        border: 6px solid rgba(255, 255, 255, 0.25);
+        border-top: 6px solid white;
         border-radius: 50%;
-        width: 30px;
-        height: 30px;
         animation: spin 1s linear infinite;
       }
 
+      .loader-text {
+        margin-top: 8px;
+        font-size: 13px;
+        opacity: 0.85;
+      }
+
       @keyframes spin {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
+        to {
           transform: rotate(360deg);
         }
       }
 
-      .result {
-        margin-top: 15px;
-        font-size: 18px;
-        font-weight: bold;
-        color: #333;
+      /* LAUNCH POINT */
+      .launch-point {
+        position: absolute;
+        bottom: 140px;
+        width: 10px;
+        height: 10px;
+      }
+
+      /* RIGHT PANEL */
+      .right {
+        flex: 1.2;
+        padding: 32px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 16px;
+      }
+
+      .box {
+        background: white;
+        padding: 18px;
+        border-radius: 14px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+        position: relative;
+        transition: transform 0.4s ease, border 0.4s ease;
+        border: 2px solid transparent;
+        text-align: center;
+      }
+
+      .box.active {
+        transform: scale(1.08);
+        border-color: #22c55e;
+      }
+
+      .count {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: #22c55e;
+        width: 24px;
+        height: 24px;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+      }
+
+      /* FLYING ITEM */
+      .flying {
+        position: fixed;
+        background: #22c55e;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 600;
+        z-index: 9999;
+        transition: transform 1.8s ease-in-out, opacity 1.8s;
+        pointer-events: none;
+      }
+
+      @media (max-width: 768px) {
+        .app {
+          flex-direction: column;
+        }
+      }
+
+      /* UPLOAD CARD */
+      .upload-card {
+        background: white;
+        padding: 14px 16px;
+        border-radius: 14px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        max-width: 280px;
+        text-align: center;
+      }
+
+      .upload-card input[type="file"] {
+        width: auto; /* let browser show filename naturally */
+        display: inline-block;
+      }
+
+      .file-name {
+        font-size: 12px;
+        color: #475569;
+        word-break: break-all;
+      }
+
+      .identify-btn-wrapper {
+        margin-top: 12px;
+        display: flex;
+        justify-content: center;
+        width: 100%;
+      }
+
+      .identify-btn-wrapper button {
+        width: auto;
       }
     </style>
   </head>
+
   <body>
-    <div class="card">
-      <h2>♻️ E-Waste Identifier</h2>
+    <div class="app">
+      <div class="left">
+        <h2>♻️ E-Waste Identifier</h2>
 
-      <input type="file" id="imageInput" accept="image/*" />
-      <br />
-      <button onclick="uploadImage()">Identify</button>
+        <div class="left-content">
+          <img
+            class="robot"
+            src="https://media.giphy.com/media/QTfX9Ejfra3ZmNxh6B/giphy.gif"
+          />
+          <div class="robot-text" id="robotText">
+            Upload an image to identify e-waste
+          </div>
 
-      <div class="loader" id="loader"></div>
-      <div class="result" id="result"></div>
+          <div class="upload-card">
+            <input type="file" id="imageInput" accept="image/*" />
+            <div id="fileNameDisplay" class="file-name"></div>
+          </div>
+
+          <div class="identify-btn-wrapper">
+            <button id="identifyBtn" onclick="uploadImage()" disabled>
+              Identify
+            </button>
+          </div>
+        </div>
+
+        <div class="loader-wrap" id="loaderWrap">
+          <div class="loader"></div>
+          <div class="loader-text">Processing image…</div>
+        </div>
+
+        <div class="launch-point" id="launchPoint"></div>
+      </div>
+
+      <div class="right">
+        <h3>Detected Categories</h3>
+        <div class="grid" id="grid"></div>
+      </div>
     </div>
 
     <script>
-      async function uploadImage() {
-        const fileInput = document.getElementById("imageInput");
-        const loader = document.getElementById("loader");
-        const resultDiv = document.getElementById("result");
+      const categories = [
+        "mobile",
+        "laptop",
+        "tablet",
+        "battery",
+        "charger",
+        "wire",
+        "circuit-board",
+        "motherboard",
+        "hard-disk",
+        "keyboard",
+        "mouse",
+        "monitor",
+        "cpu",
+        "power-supply",
+        "other",
+      ];
 
-        if (!fileInput.files.length) {
-          alert("Please upload an image");
-          return;
+      const counts = {};
+      const grid = document.getElementById("grid");
+
+      categories.forEach((c) => {
+        counts[c] = 0;
+        grid.innerHTML += `
+          <div class="box" id="${c}">
+            ${c.replace("-", " ")}
+            <div class="count" id="${c}-count">0</div>
+          </div>
+        `;
+      });
+
+      const imageInput = document.getElementById("imageInput");
+      const identifyBtn = document.getElementById("identifyBtn");
+      const fileNameDisplay = document.getElementById("fileNameDisplay");
+
+      imageInput.addEventListener("change", () => {
+        if (imageInput.files.length) {
+          identifyBtn.disabled = false;
+          fileNameDisplay.innerText = "Selected: " + imageInput.files[0].name;
+        } else {
+          identifyBtn.disabled = true;
+          fileNameDisplay.innerText = "";
         }
+      });
 
-        const formData = new FormData();
-        formData.append("file", fileInput.files[0]);
+      async function uploadImage() {
+        if (!imageInput.files.length) return;
 
-        loader.style.display = "block";
-        resultDiv.innerText = "";
+        identifyBtn.disabled = true;
+        imageInput.disabled = true;
 
-        const response = await fetch("/predict", {
-          method: "POST",
-          body: formData,
-        });
+        const loaderWrap = document.getElementById("loaderWrap");
+        const robotText = document.getElementById("robotText");
 
-        const data = await response.json();
+        robotText.innerText = "";
+        loaderWrap.style.display = "flex";
 
-        loader.style.display = "none";
-        resultDiv.innerText = "Detected: " + data.item;
+        const fd = new FormData();
+        fd.append("file", imageInput.files[0]);
+
+        const res = await fetch("/predict", { method: "POST", body: fd });
+        const { item } = await res.json();
+
+        loaderWrap.style.display = "none";
+        robotText.innerText = `Detected: ${item}`;
+
+        fly(item || "other");
+
+        // reset input after processing
+        imageInput.disabled = false;
+        imageInput.value = "";
+        identifyBtn.disabled = true;
+      }
+
+      function fly(item) {
+        const startEl = document.getElementById("launchPoint");
+        const target = document.getElementById(item);
+
+        const s = startEl.getBoundingClientRect();
+        const e = target.getBoundingClientRect();
+
+        const chip = document.createElement("div");
+        chip.className = "flying";
+        chip.innerText = item;
+        document.body.appendChild(chip);
+
+        const sx = s.left + s.width / 2;
+        const sy = s.top + s.height / 2;
+        const ex = e.left + e.width / 2;
+        const ey = e.top + e.height / 2;
+
+        chip.style.left = sx + "px";
+        chip.style.top = sy + "px";
+
+        chip.getBoundingClientRect(); // force paint
+
+        chip.style.transform = `translate(${ex - sx}px, ${
+          ey - sy
+        }px) scale(0.6)`;
+        chip.style.opacity = "0.6";
+
+        chip.addEventListener(
+          "transitionend",
+          () => {
+            chip.remove();
+            highlight(item);
+          },
+          { once: true }
+        );
+      }
+
+      function highlight(item) {
+        document
+          .querySelectorAll(".box")
+          .forEach((b) => b.classList.remove("active"));
+        const box = document.getElementById(item);
+        box.classList.add("active");
+        counts[item]++;
+        document.getElementById(item + "-count").innerText = counts[item];
       }
     </script>
   </body>
